@@ -1,0 +1,174 @@
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model Role {
+  id    Int    @id @default(autoincrement())
+  name  String @unique
+  users User[]
+}
+
+model User {
+  id          Int      @id @default(autoincrement())
+  username    String   @unique
+  email       String   @unique
+  phoneNumber String
+  password    String
+  roleId      Int
+  role        Role     @relation(fields: [roleId], references: [id])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  orders  Order[]
+  cart    Cart[]
+  reviews Review[]
+}
+
+model Category {
+  id            Int           @id @default(autoincrement())
+  name          String
+  imageUrl      String?      
+  products      Product[]
+  subcategories SubCategory[]
+}
+
+
+model SubCategory {
+  id         Int       @id @default(autoincrement())
+  name       String
+  categoryId Int
+  category   Category  @relation(fields: [categoryId], references: [id])
+  products   Product[] @relation("SubCategoryProducts")
+}
+
+model Product {
+  id          Int      @id @default(autoincrement())
+  name        String
+  description String
+  imageUrl    String
+  inventory   Int
+  categoryId  Int
+  category    Category @relation(fields: [categoryId], references: [id])
+
+  subCategoryId Int?
+  subCategory   SubCategory? @relation("SubCategoryProducts", fields: [subCategoryId], references: [id])
+
+  price        Price[]
+  discount     Discount[]
+  orderItems   OrderItem[]
+  cartItems    CartItem[]
+  reviews      Review[]
+  ProductImage ProductImage[]
+}
+
+model ProductImage {
+  id        Int     @id @default(autoincrement())
+  productId Int
+  product   Product @relation(fields: [productId], references: [id])
+  url       String
+  alt       String
+  sortOrder Int
+}
+
+model Price {
+  id        Int     @id @default(autoincrement())
+  amount    Int
+  productId Int
+  product   Product @relation(fields: [productId], references: [id])
+}
+
+model Discount {
+  id              Int      @id @default(autoincrement())
+  productId       Int
+  product         Product  @relation(fields: [productId], references: [id])
+  discountPercent Float
+  discountAmount  Float
+  validFrom       DateTime
+  validTo         DateTime
+  isActive        Boolean
+}
+
+model Cart {
+  id        Int        @id @default(autoincrement())
+  userId    Int
+  user      User       @relation(fields: [userId], references: [id])
+  status    String // Active, Converted, Abandoned
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  items     CartItem[]
+}
+
+model CartItem {
+  id                Int      @id @default(autoincrement())
+  cartId            Int
+  cart              Cart     @relation(fields: [cartId], references: [id])
+  productId         Int
+  product           Product  @relation(fields: [productId], references: [id])
+  quantity          Int
+  unitPriceSnapshot Float
+  discountSnapshot  Float
+  createdAt         DateTime @default(now())
+}
+
+model Order {
+  id            Int         @id @default(autoincrement())
+  userId        Int
+  user          User        @relation(fields: [userId], references: [id])
+  orderDate     DateTime    @default(now())
+  status        String // Pending, Paid, Shipped, Cancelled, Refunded
+  totalAmount   Float
+  discountTotal Float
+  finalAmount   Float
+  orderItems    OrderItem[]
+  payment       Payment[]
+  shipment      Shipment[]
+}
+
+model OrderItem {
+  id        Int     @id @default(autoincrement())
+  orderId   Int
+  order     Order   @relation(fields: [orderId], references: [id])
+  productId Int
+  product   Product @relation(fields: [productId], references: [id])
+  quantity  Int
+  unitPrice Float
+  discount  Float
+}
+
+model Payment {
+  id             Int      @id @default(autoincrement())
+  orderId        Int
+  order          Order    @relation(fields: [orderId], references: [id])
+  method         String // Zarinpal, etc.
+  status         String // Initiated, Success, Failed, Refunded
+  transactionRef String
+  amount         Float
+  paidAt         DateTime
+}
+
+model Shipment {
+  id           Int      @id @default(autoincrement())
+  orderId      Int
+  order        Order    @relation(fields: [orderId], references: [id])
+  status       String // Ready, Posted, InTransit, Delivered, Returned
+  postDate     DateTime
+  trackingCode String
+}
+
+model Review {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  productId Int
+  rating    Int
+  comment   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user    User    @relation(fields: [userId], references: [id])
+  product Product @relation(fields: [productId], references: [id])
+}
